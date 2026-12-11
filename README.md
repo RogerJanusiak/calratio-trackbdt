@@ -14,7 +14,7 @@ python -m pip install -e '.[dev]'
 
 ## Fetch, train, and test
 
-By default, `trackbdt fetch` uses the `p7349` FTAG1 production of the original ttbar MC sample, `mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_e8528_s4369_s4370_r16083_r15970_p7349`. The original model used the `p7085` container, which now lists zero files in Rucio. Pass a different Rucio dataset identifier as the first argument to override it. The example uses the file and track limits recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
+By default, `trackbdt fetch` uses the `p7349` FTAG1 production of the original ttbar MC sample, `mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_e8528_s4369_s4370_r16083_r15970_p7349`. The original model used the `p7085` container, which now lists zero files in Rucio. Pass a different Rucio dataset identifier as the first argument to override it. A bare fetch requests one input file and writes all its labeled tracks. Use `-f N` to request more files or `--all-files` for the entire dataset. The example also limits the output to three million tracks, as recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
 
 ```bash
 trackbdt fetch \

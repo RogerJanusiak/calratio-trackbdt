@@ -72,3 +72,26 @@ def test_empty_dataset_reports_lookup_failure(tmp_path, monkeypatch):
     assert "scope:empty" in result.output
     assert "Traceback" not in result.output
     assert not list(tmp_path.glob("*.parquet"))
+
+
+def test_fetch_file_limits(monkeypatch):
+    fetch = Mock()
+    monkeypatch.setattr(query, "run_fetch", fetch)
+    for args, limit in [([], 1), (["-f", "4"], 4), (["--all-files"], None)]:
+        assert CliRunner().invoke(app, ["fetch", *args]).exit_code == 0
+        assert fetch.call_args.args[1].num_files == limit
+    assert CliRunner().invoke(app, ["fetch", "-f", "2", "--all-files"]).exit_code == 2
+
+
+def test_submission_error_hides_server_html(monkeypatch):
+    from rich import get_console
+
+    def reject(*args, **kwargs):
+        get_console().log("<html>Internal Server Error</html>")
+        raise RuntimeError("ServiceX WebAPI Error during transformation submission: 500 - <html>error</html>")
+
+    monkeypatch.setattr(query, "deliver", reject)
+    result = CliRunner().invoke(app, ["fetch"])
+    assert result.exit_code == 1
+    assert "HTTP 500" in result.output
+    assert "<html>" not in result.output

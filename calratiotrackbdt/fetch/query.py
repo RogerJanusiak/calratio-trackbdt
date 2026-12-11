@@ -247,4 +247,4 @@ def run_fetch(dataset: str, run_config: RunConfig):
         files += 1
     if tracks == 0:
         raise ValueError("No truth-labeled tracks were returned")
-    logger.info("Wrote %d tracks across %d files", tracks, files)
+    logger.info("Total tracks written: %d", tracks)
