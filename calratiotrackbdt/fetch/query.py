@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass
 
-from servicex import ServiceXSpec, Sample, deliver
+from servicex import ProgressBarFormat, ServiceXSpec, Sample, deliver
 from servicex import dataset as sx_dataset
 from func_adl_servicex_xaodr25 import FuncADLQueryPHYS
 
@@ -23,6 +23,7 @@ from typing import Tuple, TypeVar
 T = TypeVar("T")
 
 
+logger = logging.getLogger(__name__)
 sample_name = "TriggerTrackTrainingDataSample"
 
 
@@ -176,23 +177,28 @@ def download_raw_data(dataset: str, run_config: RunConfig):
         ]
     )
 
-    return deliver(spec, ignore_local_cache=run_config.ignore_cache, return_exceptions=False)
+    return deliver(spec, ignore_local_cache=run_config.ignore_cache, return_exceptions=False,
+                   progress_bar=ProgressBarFormat.none)
 
 
 def fetch_raw_data(dataset: str, run_config: RunConfig):
     downloaded_data = download_raw_data(dataset, run_config)
 
-    if downloaded_data is None:
-        raise ValueError("No results downloaded from ServiceX!")
+    files = downloaded_data[sample_name] if downloaded_data is not None else []
+    if not files:
+        raise ValueError(
+            "ServiceX returned zero files for this dataset. Check the DID and its "
+            "available replicas on the selected ServiceX endpoint."
+        )
 
     entries = 0
-    for file in downloaded_data[sample_name]:
+    for file in files:
         with uproot.open(file) as root_file:
-            f_data = root_file["atlas_xaod_tree"].arrays()
-        entries += len(f_data)
-        yield f_data  # type: ignore
+            for chunk in root_file["atlas_xaod_tree"].iterate(step_size="64 MB"):
+                entries += len(chunk)
+                yield chunk
 
-    logging.info(f"Received {entries} entries.")
+    logger.info(f"Received {entries} entries.")
 
 
 def transform_to_training(chunk):
@@ -219,7 +225,7 @@ def run_fetch(dataset: str, run_config: RunConfig):
     def flush():
         path = output.with_name(f"{output.stem}_{files:03d}.parquet")
         ak.to_parquet(ak.concatenate(batches), path, compression="ZSTD", compression_level=-7)
-        logging.info("Wrote %s", path)
+        logger.info("Wrote %s", path)
         batches.clear()
 
     for chunk in fetch_raw_data(dataset, run_config):
@@ -241,4 +247,4 @@ def run_fetch(dataset: str, run_config: RunConfig):
         files += 1
     if tracks == 0:
         raise ValueError("No truth-labeled tracks were returned")
-    logging.info("Wrote %d tracks across %d files", tracks, files)
+    logger.info("Wrote %d tracks across %d files", tracks, files)

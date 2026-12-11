@@ -5,9 +5,9 @@ from typing import Optional
 
 import typer
 
-DEFAULT_DATASET = "mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_s4369_r16083_p7085"
+DEFAULT_DATASET = "mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_e8528_s4369_s4370_r16083_r15970_p7349"
 
-app = typer.Typer(help="Fetch, train, and test the CalRatio track pileup classifier.")
+app = typer.Typer(no_args_is_help=True, help="Fetch, train, and test the CalRatio track pileup classifier.")
 
 
 @app.command()
@@ -17,12 +17,27 @@ def fetch(
     num_files: Optional[int] = typer.Option(None, "--num-files", "-f", min=1),
     count: Optional[int] = typer.Option(None, "--count", "-n", min=1),
     ignore_cache: bool = False,
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Show ServiceX diagnostics."),
 ):
     """Fetch labeled tracks from a Rucio MC dataset into numbered Parquet files."""
+    from servicex.query_core import ServiceXException
+    from servicex.servicex_adapter import AuthorizationError
+
     from .fetch.query import RunConfig, run_fetch
 
-    logging.basicConfig(level=logging.INFO)
-    run_fetch(dataset, RunConfig(ignore_cache, str(output), count, num_files))
+    logging.basicConfig(format="%(message)s")
+    logging.getLogger("calratiotrackbdt.fetch").setLevel(logging.INFO)
+    service_log = logging.getLogger("servicex.query_core")
+    service_log.propagate = False  # ServiceX installs its own console handler.
+    service_log.setLevel(logging.INFO if verbose else logging.ERROR)
+    typer.echo(f"Fetching {dataset} …", err=True)
+    try:
+        run_fetch(dataset, RunConfig(ignore_cache, str(output), count, num_files))
+    except (ServiceXException, AuthorizationError, ValueError, RuntimeError, OSError) as exc:
+        if verbose:
+            raise
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
 
 
 @app.command()

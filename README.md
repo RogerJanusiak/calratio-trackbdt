@@ -14,13 +14,15 @@ python -m pip install -e '.[dev]'
 
 ## Fetch, train, and test
 
-By default, `trackbdt fetch` uses the original model’s MC dataset, `mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_s4369_r16083_p7085`. Pass a different Rucio dataset identifier as the first argument to override it. The example uses the file and track limits recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
+By default, `trackbdt fetch` uses the `p7349` FTAG1 production of the original ttbar MC sample, `mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_e8528_s4369_s4370_r16083_r15970_p7349`. The original model used the `p7085` container, which now lists zero files in Rucio. Pass a different Rucio dataset identifier as the first argument to override it. The example uses the file and track limits recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
 
 ```bash
 trackbdt fetch \
   --num-files 1 --count 3000000 -o training_data/train/tracks.parquet
 trackbdt train training_data/train -o track_pileup_xgb.json --plot-dir plots
 ```
+
+Add `--verbose` to `trackbdt fetch` to see ServiceX diagnostics, including the transform ID.
 
 The query reads InDetTrackParticles from events with a primary vertex. It obtains the track origin from the truth tool or the FTAG decoration, drops unresolved origins, and labels a track as pileup when origin bit 1 (mask 2) is set. The feature order is `pt` (GeV), `phi`, `eta`, `d0`, `qOverP`, `delta_z0`, and `theta`. The longitudinal displacement is `z0 + track_vz - pv_z` in mm.
 

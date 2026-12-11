@@ -62,3 +62,13 @@ def test_fetch_train_evaluate(tmp_path, monkeypatch):
         assert report["tracks"] == 40
         assert 0 <= report["roc_auc"] <= 1
         assert json.loads(path.read_text())["learner"]["feature_names"] == FEATURES
+
+
+def test_empty_dataset_reports_lookup_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(query, "download_raw_data", lambda *args: {query.sample_name: []})
+    result = CliRunner().invoke(app, ["fetch", "scope:empty", "-o", str(tmp_path / "data.parquet")])
+    assert result.exit_code == 1
+    assert "zero files" in result.output
+    assert "scope:empty" in result.output
+    assert "Traceback" not in result.output
+    assert not list(tmp_path.glob("*.parquet"))
