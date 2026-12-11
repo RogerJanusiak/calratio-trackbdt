@@ -1,0 +1,12 @@
+.venv/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.parquet
+*.root
+servicex.yaml
+.env
+training_data/
+plots/
+track_pileup_xgb.json
+!models/track_pileup_xgb.json

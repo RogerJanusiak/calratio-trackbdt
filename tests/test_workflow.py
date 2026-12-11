@@ -1,0 +1,54 @@
+import json
+from pathlib import Path
+
+import awkward as ak
+import numpy as np
+import pandas as pd
+import uproot
+from typer.testing import CliRunner
+
+from calratiotrackbdt.cli import app
+from calratiotrackbdt.fetch import query
+from calratiotrackbdt.train.training import FEATURES
+
+
+def test_fetch_train_evaluate(tmp_path, monkeypatch):
+    runner = CliRunner()
+    root = tmp_path / "events.root"
+    origins = np.tile([0, 2, 2048, -500], 75)
+    z0 = np.where(origins == 2, 10.0, 0.0)
+    fields = {name: np.ones(len(z0)) for name in
+              ["pt", "eta", "phi", "d0", "qOverP", "theta", "track_vz", "mcEventWeight"]}
+    fields.update(origin=origins, pv_z=np.full(len(z0), 3.0), z0=z0)
+    with uproot.recreate(root) as f:
+        f.mktree("atlas_xaod_tree", {k: ak.unflatten(v, 4) for k, v in fields.items()})
+
+    def deliver(spec, **kwargs):
+        assert spec.Sample[0].Name == query.sample_name
+        assert kwargs["ignore_local_cache"]
+        return {query.sample_name: [str(root)]}
+
+    monkeypatch.setattr(query, "deliver", deliver)
+    shard = tmp_path / "sample_000.parquet"
+    result = runner.invoke(app, ["fetch", "scope:dataset", "-o", str(tmp_path / "sample.parquet"),
+                                 "-n", "160", "--ignore-cache"])
+    assert result.exit_code == 0, result.exception
+    tracks = pd.read_parquet(shard)
+    assert len(tracks) == 160
+    assert set(tracks.origin) == {0, 2, 2048}
+    assert (tracks.pileup == (tracks.origin == 2)).all()
+    assert (tracks.delta_z0 == tracks.z0 - 2).all()
+    model = tmp_path / "trained.json"
+    train = tmp_path / "train.parquet"
+    test = tmp_path / "test.parquet"
+    tracks.iloc[:120].to_parquet(train)
+    tracks.iloc[120:].to_parquet(test)
+    result = runner.invoke(app, ["train", str(train), "-o", str(model)])
+    assert result.exit_code == 0, result.exception
+    for path in [model, Path(__file__).resolve().parents[1] / "models/track_pileup_xgb.json"]:
+        result = runner.invoke(app, ["test", str(test), "--model", str(path)])
+        assert result.exit_code == 0, result.exception
+        report = json.loads(result.stdout)
+        assert report["tracks"] == 40
+        assert 0 <= report["roc_auc"] <= 1
+        assert json.loads(path.read_text())["learner"]["feature_names"] == FEATURES
