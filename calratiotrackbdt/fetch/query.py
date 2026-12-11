@@ -20,6 +20,8 @@ import ast
 from func_adl import ObjectStream, func_adl_callable
 from typing import Tuple, TypeVar
 
+from ..paths import FETCH_OUTPUT
+
 T = TypeVar("T")
 
 
@@ -30,7 +32,7 @@ sample_name = "TriggerTrackTrainingDataSample"
 @dataclass
 class RunConfig:
     ignore_cache: bool = False
-    output: str = "training.parquet"
+    output: str = str(FETCH_OUTPUT)
     count: Optional[int] = None
     num_files: Optional[int] = None
 

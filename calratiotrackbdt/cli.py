@@ -8,6 +8,8 @@ from typing import Optional
 import typer
 from rich import get_console
 
+from .paths import FETCH_OUTPUT, TRAINED_MODEL, TRAINING_DIR
+
 DEFAULT_DATASET = "mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_e8528_s4369_s4370_r16083_r15970_p7349"
 
 app = typer.Typer(no_args_is_help=True, help="Fetch, train, and test the CalRatio track pileup classifier.")
@@ -16,7 +18,7 @@ app = typer.Typer(no_args_is_help=True, help="Fetch, train, and test the CalRati
 @app.command()
 def fetch(
     dataset: str = typer.Argument(DEFAULT_DATASET, help="Rucio dataset identifier."),
-    output: Path = typer.Option(Path("training.parquet"), "--output", "-o"),
+    output: Path = typer.Option(FETCH_OUTPUT, "--output", "-o"),
     num_files: Optional[int] = typer.Option(None, "--num-files", "-f", min=1, help="Input file limit (default: 1)."),
     all_files: bool = typer.Option(False, "--all-files", help="Request the full dataset."),
     count: Optional[int] = typer.Option(None, "--count", "-n", min=1),
@@ -58,8 +60,8 @@ def fetch(
 
 @app.command()
 def train(
-    data: Path = typer.Argument(..., exists=True),
-    output: Path = typer.Option(Path("track_pileup_xgb.json"), "--output", "-o"),
+    data: Path = typer.Argument(TRAINING_DIR, exists=True),
+    output: Path = typer.Option(TRAINED_MODEL, "--output", "-o"),
     plot_dir: Optional[Path] = None,
 ):
     """Train on a Parquet file or a directory of shards and save the best model."""
@@ -70,11 +72,11 @@ def train(
 
 @app.command()
 def test(
-    data: Path = typer.Argument(..., exists=True),
-    model: Path = typer.Option(..., exists=True, dir_okay=False),
+    data: Path = typer.Argument(TRAINING_DIR, exists=True),
+    model: Path = typer.Option(TRAINED_MODEL, exists=True, dir_okay=False),
     threshold: float = typer.Option(0.5, min=0, max=1),
 ):
-    """Report ROC AUC and class counts on independent labeled tracks."""
+    """Report ROC AUC and class counts on the selected labeled tracks."""
     from .evaluation import evaluate
 
     typer.echo(json.dumps(evaluate(data, model, threshold), indent=2))
