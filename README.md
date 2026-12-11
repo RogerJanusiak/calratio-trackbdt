@@ -14,12 +14,12 @@ python -m pip install -e '.[dev]'
 
 ## Fetch, train, and test
 
-The following fetch uses the MC dataset and limits recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
+By default, `trackbdt fetch` uses the original model’s MC dataset, `mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_s4369_r16083_p7085`. Pass a different Rucio dataset identifier as the first argument to override it. The example uses the file and track limits recorded with the original model. Each fetch writes numbered shards such as `tracks_000.parquet`. Use a fresh output directory for each fetch so old shards cannot enter a later run.
 
 ```bash
-calratiotrackbdt fetch mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_s4369_r16083_p7085 \
+trackbdt fetch \
   --num-files 1 --count 3000000 -o training_data/train/tracks.parquet
-calratiotrackbdt train training_data/train -o track_pileup_xgb.json --plot-dir plots
+trackbdt train training_data/train -o track_pileup_xgb.json --plot-dir plots
 ```
 
 The query reads InDetTrackParticles from events with a primary vertex. It obtains the track origin from the truth tool or the FTAG decoration, drops unresolved origins, and labels a track as pileup when origin bit 1 (mask 2) is set. The feature order is `pt` (GeV), `phi`, `eta`, `d0`, `qOverP`, `delta_z0`, and `theta`. The longitudinal displacement is `z0 + track_vz - pv_z` in mm.
@@ -27,8 +27,8 @@ The query reads InDetTrackParticles from events with a primary vertex. It obtain
 The trainer samples up to two million tracks and uses the original seeded 80/20 track split for training and early stopping. For an independent test, fetch a disjoint MC sample and pass its Parquet file or directory to the saved model. The test command reports ROC AUC and a confusion matrix at the selected pileup threshold.
 
 ```bash
-calratiotrackbdt fetch "$TEST_RUCIO_DID" -o training_data/test/tracks.parquet
-calratiotrackbdt test training_data/test --model track_pileup_xgb.json --threshold 0.5
+trackbdt fetch "$TEST_RUCIO_DID" -o training_data/test/tracks.parquet
+trackbdt test training_data/test --model track_pileup_xgb.json --threshold 0.5
 ```
 
 ## Use with calratioemulation

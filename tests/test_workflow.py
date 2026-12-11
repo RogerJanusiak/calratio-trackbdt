@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import awkward as ak
 import numpy as np
@@ -7,9 +8,18 @@ import pandas as pd
 import uproot
 from typer.testing import CliRunner
 
-from calratiotrackbdt.cli import app
+from calratiotrackbdt.cli import DEFAULT_DATASET, app
 from calratiotrackbdt.fetch import query
 from calratiotrackbdt.train.training import FEATURES
+
+
+def test_fetch_dataset_selection(monkeypatch):
+    fetch = Mock()
+    monkeypatch.setattr(query, "run_fetch", fetch)
+    for args, expected in [([], DEFAULT_DATASET), (["scope:other"], "scope:other")]:
+        result = CliRunner().invoke(app, ["fetch", *args])
+        assert result.exit_code == 0, result.exception
+        assert fetch.call_args.args[0] == expected
 
 
 def test_fetch_train_evaluate(tmp_path, monkeypatch):

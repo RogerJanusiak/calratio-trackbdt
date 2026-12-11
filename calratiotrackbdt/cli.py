@@ -5,12 +5,14 @@ from typing import Optional
 
 import typer
 
+DEFAULT_DATASET = "mc23_13p6TeV:mc23_13p6TeV.601589.PhPy8EG_A14_ttbar_hdamp258p75_nonallhadron.deriv.DAOD_FTAG1.e8549_s4369_r16083_p7085"
+
 app = typer.Typer(help="Fetch, train, and test the CalRatio track pileup classifier.")
 
 
 @app.command()
 def fetch(
-    dataset: str,
+    dataset: str = typer.Argument(DEFAULT_DATASET, help="Rucio dataset identifier."),
     output: Path = typer.Option(Path("training.parquet"), "--output", "-o"),
     num_files: Optional[int] = typer.Option(None, "--num-files", "-f", min=1),
     count: Optional[int] = typer.Option(None, "--count", "-n", min=1),

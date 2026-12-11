@@ -18,7 +18,7 @@ dependencies = [
 dev = ["pytest"]
 
 [project.scripts]
-calratiotrackbdt = "calratiotrackbdt.cli:app"
+trackbdt = "calratiotrackbdt.cli:app"
 
 [tool.setuptools.packages.find]
 include = ["calratiotrackbdt*"]
